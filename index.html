@@ -156,7 +156,7 @@
                     </div>
 
                     <!-- Estadísticas Rápidas (Desktop) -->
-                    <div class="hidden xl:flex items-center gap-6 bg-slate-100/80 dark:bg-slate-800/60 px-4 py-1.5 rounded-xl border border-slate-200/60 dark:border-slate-700/50 text-xs">
+                    <div class="hidden xl:flex items-center gap-5 bg-slate-100/80 dark:bg-slate-800/60 px-4 py-1.5 rounded-xl border border-slate-200/60 dark:border-slate-700/50 text-xs">
                         <div class="flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
                             <span class="text-slate-500 dark:text-slate-400">Canales:</span>
@@ -165,8 +165,14 @@
                         <div class="w-px h-3.5 bg-slate-300 dark:bg-slate-700"></div>
                         <div class="flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                            <span class="text-slate-500 dark:text-slate-400">Filtrados:</span>
-                            <strong id="statFilteredChannels" class="font-semibold text-slate-800 dark:text-slate-100">0</strong>
+                            <span class="text-slate-500 dark:text-slate-400">En línea:</span>
+                            <strong id="statOnlineChannels" class="font-semibold text-emerald-600 dark:text-emerald-400">0</strong>
+                        </div>
+                        <div class="w-px h-3.5 bg-slate-300 dark:bg-slate-700"></div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                            <span class="text-slate-500 dark:text-slate-400">Caídos:</span>
+                            <strong id="statOfflineChannels" class="font-semibold text-rose-600 dark:text-rose-400">0</strong>
                         </div>
                         <div class="w-px h-3.5 bg-slate-300 dark:bg-slate-700"></div>
                         <div class="flex items-center gap-2">
@@ -178,6 +184,11 @@
 
                     <!-- Acciones Globales Desktop + Selector de Tema -->
                     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <button onclick="openStreamCheckerModal()" id="verifyStreamsDesktopBtn" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm shadow-teal-600/20 transition" title="Verificar qué canales están activos y en línea">
+                            <i data-lucide="activity" class="w-4 h-4"></i>
+                            <span>Verificar Activos</span>
+                        </button>
+
                         <button onclick="openInstallHelpModal()" id="installAppDesktopBtn" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200/70 dark:border-slate-700 transition" title="Instalar en escritorio o pantalla de inicio">
                             <i data-lucide="smartphone" class="w-4 h-4 text-indigo-500"></i>
                             <span>Instalar App</span>
@@ -223,6 +234,10 @@
 
                 <!-- Barra de Acciones Rápidas Móvil (< md) -->
                 <div class="flex md:hidden items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                    <button onclick="openStreamCheckerModal()" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 active:bg-teal-700 text-white text-xs font-semibold shadow-xs">
+                        <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                        <span>Verificar</span>
+                    </button>
                     <button onclick="openInstallHelpModal()" id="installAppMobileBtn" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-xs">
                         <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
                         <span>Instalar App</span>
@@ -439,18 +454,21 @@
                     </div>
 
                     <!-- Pestañas Rápidas -->
-                    <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-xs font-medium">
-                        <button onclick="setQuickTab('all')" id="tab-all" class="py-2 px-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">
+                    <div class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-[11px] sm:text-xs font-medium">
+                        <button onclick="setQuickTab('all')" id="tab-all" class="py-2 px-1 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">
                             Todos
                         </button>
-                        <button onclick="setQuickTab('favorites')" id="tab-favorites" class="py-2 px-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1">
+                        <button onclick="setQuickTab('working')" id="tab-working" class="py-2 px-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1" title="Canales verificados en línea">
+                            <i data-lucide="check-circle-2" class="w-3 h-3 text-emerald-500"></i> Activos
+                        </button>
+                        <button onclick="setQuickTab('offline')" id="tab-offline" class="py-2 px-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1" title="Canales caídos o sin respuesta">
+                            <i data-lucide="x-circle" class="w-3 h-3 text-rose-500"></i> Caídos
+                        </button>
+                        <button onclick="setQuickTab('favorites')" id="tab-favorites" class="py-2 px-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1">
                             <i data-lucide="heart" class="w-3 h-3"></i> Favs
                         </button>
-                        <button onclick="setQuickTab('recent')" id="tab-recent" class="py-2 px-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1">
+                        <button onclick="setQuickTab('recent')" id="tab-recent" class="py-2 px-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1">
                             <i data-lucide="history" class="w-3 h-3"></i> Recientes
-                        </button>
-                        <button onclick="setQuickTab('working')" id="tab-working" class="py-2 px-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1" title="Canales probados que cargaron sin error">
-                            <i data-lucide="check-circle-2" class="w-3 h-3"></i> Activos
                         </button>
                     </div>
 
@@ -581,6 +599,18 @@
             </div>
 
             <div class="p-4 sm:p-6 space-y-4 overflow-y-auto">
+                <!-- Opción de verificación automática al importar -->
+                <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-teal-50/80 dark:bg-teal-500/10 border border-teal-200/80 dark:border-teal-500/25 cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="activity" class="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0"></i>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Verificar canales activos automáticamente al cargar</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Comprueba qué enlaces están en línea para filtrarlos o exportarlos</p>
+                        </div>
+                    </div>
+                    <input type="checkbox" id="autoVerifyOnImportCheckbox" checked class="w-4 h-4 rounded text-teal-600 focus:ring-teal-500">
+                </label>
+
                 <div class="flex gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2 text-xs font-semibold overflow-x-auto no-scrollbar">
                     <button onclick="switchModalTab('url')" id="mtab-url" class="shrink-0 px-3 py-2 rounded-lg bg-indigo-600 text-white">Desde URL</button>
                     <button onclick="switchModalTab('file')" id="mtab-file" class="shrink-0 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">Archivo Local</button>
@@ -658,10 +688,15 @@
                 <div>
                     <label class="block text-xs font-semibold mb-1.5 text-slate-600 dark:text-slate-400">Conjunto de canales a exportar</label>
                     <select id="exportScopeSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                        <option value="working">Solo canales activos y en línea (verificados)</option>
                         <option value="filtered">Canales actualmente filtrados</option>
                         <option value="all">Toda la lista cargada</option>
                         <option value="favorites">Solo canales favoritos</option>
                     </select>
+                </div>
+                <div id="exportOnlineHint" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2">
+                    <span id="exportOnlineCountText">0 canales verificados en línea disponibles.</span>
+                    <button type="button" onclick="closeExportModal(); openStreamCheckerModal(true);" class="underline font-semibold shrink-0">Verificar ahora</button>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
                     <button onclick="exportPlaylist('m3u')" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
@@ -669,6 +704,108 @@
                     </button>
                     <button onclick="exportPlaylist('json')" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
                         <i data-lucide="braces" class="w-4 h-4"></i> Descargar .JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Verificador de Estado en Línea de Canales -->
+    <div id="streamCheckerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="activity" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-base sm:text-lg truncate">Verificador de Canales en Línea</h3>
+                        <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Comprueba qué streams responden y exporta solo los activos</p>
+                    </div>
+                </div>
+                <button onclick="closeStreamCheckerModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-6 space-y-4 overflow-y-auto">
+                <!-- Configuración de verificación -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400">Canales a comprobar</label>
+                        <select id="checkerScopeSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                            <option value="all">Toda la lista cargada</option>
+                            <option value="filtered">Solo los canales filtrados actuales</option>
+                            <option value="unchecked">Solo canales aún sin verificar</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400">Tiempo límite por canal</label>
+                        <select id="checkerTimeoutSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                            <option value="4000">Rápido (4 segundos)</option>
+                            <option value="6500" selected>Equilibrado (6.5 segundos)</option>
+                            <option value="10000">Profundo (10 segundos)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Barra de progreso -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+                    <div class="flex items-center justify-between text-xs">
+                        <span id="checkerStatusLabel" class="font-semibold text-slate-700 dark:text-slate-200">Listo para verificar</span>
+                        <span id="checkerProgressText" class="font-mono text-slate-500 dark:text-slate-400">0 / 0 (0%)</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div id="checkerProgressBar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Contadores -->
+                    <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                        <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                            <p class="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">En Línea</p>
+                            <p id="checkerOnlineCount" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                            <p class="text-[11px] text-rose-700 dark:text-rose-300 font-medium">Caídos / Error</p>
+                            <p id="checkerOfflineCount" class="text-lg font-extrabold text-rose-600 dark:text-rose-400">0</p>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-200/60 dark:bg-slate-700/50 border border-slate-300/50 dark:border-slate-600/50">
+                            <p class="text-[11px] text-slate-600 dark:text-slate-300 font-medium">Pendientes</p>
+                            <p id="checkerPendingCount" class="text-lg font-extrabold text-slate-700 dark:text-slate-200">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Registro en vivo de resultados -->
+                <div class="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="px-4 py-2 bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-semibold">
+                        <span>Resultado de comprobación</span>
+                        <button type="button" onclick="removeOfflineChannelsFromPlaylist()" id="purgeOfflineBtn" class="hidden text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar caídos de la lista
+                        </button>
+                    </div>
+                    <div id="checkerLiveLog" class="max-h-44 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                        <div class="p-5 text-center text-slate-400">Pulsa "Iniciar Verificación" para probar los enlaces de la lista.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 sm:px-6 py-3.5 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <button onclick="startBatchStreamCheck()" id="startCheckBtn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i> Iniciar Verificación
+                    </button>
+                    <button onclick="stopBatchStreamCheck()" id="stopCheckBtn" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="square" class="w-3.5 h-3.5"></i> Detener
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="filterOnlyOnlineFromChecker()" class="px-3 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition">
+                        Ver solo activos
+                    </button>
+                    <button onclick="exportOnlyOnlineChannels('m3u')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar Activos (.M3U)
                     </button>
                 </div>
             </div>
@@ -940,6 +1077,10 @@
             favorites: JSON.parse(localStorage.getItem('iptv_favorites') || '[]'),
             recentUrls: JSON.parse(localStorage.getItem('iptv_recent') || '[]'),
             workingUrls: JSON.parse(localStorage.getItem('iptv_working') || '[]'),
+            offlineUrls: JSON.parse(localStorage.getItem('iptv_offline') || '[]'),
+            streamCheckResults: {},
+            checkerRunning: false,
+            checkerAbortController: null,
             savedPlaylists: JSON.parse(localStorage.getItem('iptv_saved_playlists') || '[]'),
             theme: localStorage.getItem('iptv_theme') || 'system',
             libraryFilter: 'ALL',
@@ -1310,6 +1451,7 @@
 
         function toggleMute() {
             const video = document.getElementById('videoPlayer');
+            if (!video) return;
             video.muted = !video.muted;
             updateMuteIcon();
         }
@@ -1317,24 +1459,26 @@
         function updateMuteIcon() {
             const video = document.getElementById('videoPlayer');
             const btn = document.getElementById('overlayMuteBtn');
-            if (!btn) return;
-            const iconName = (video.muted || video.volume === 0) ? 'volume-x' : 'volume-2';
-            btn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
+            if (!video || !btn) return;
+            btn.innerHTML = video.muted
+                ? `<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>`
+                : `<i data-lucide="volume-2" class="w-4 h-4"></i>`;
             lucide.createIcons();
         }
 
         async function togglePictureInPicture() {
             const video = document.getElementById('videoPlayer');
+            if (!video) return;
             try {
                 if (document.pictureInPictureElement) {
                     await document.exitPictureInPicture();
                 } else if (document.pictureInPictureEnabled && video.readyState >= 1) {
                     await video.requestPictureInPicture();
                 } else {
-                    showToast('Picture-in-Picture no disponible en este dispositivo o stream', 'warning');
+                    showToast('Imagen en imagen no disponible en este momento', 'info');
                 }
             } catch (_) {
-                showToast('No se pudo activar Picture-in-Picture', 'error');
+                showToast('No se pudo activar el modo PiP', 'warning');
             }
         }
 
@@ -1443,7 +1587,7 @@
             return 'Multilingüe';
         }
 
-        function loadChannelsData(channels, playlistName, saveToHistory = true, mergeMode = false) {
+        function loadChannelsData(channels, playlistName, saveToHistory = true, mergeMode = false, autoVerify = false) {
             if (!Array.isArray(channels) || channels.length === 0) {
                 showToast('La lista no contiene canales válidos', 'warning');
                 return;
@@ -1470,6 +1614,10 @@
             populateFilterDropdowns();
             resetAllFilters();
             updateHeaderStats();
+
+            if (autoVerify) {
+                openStreamCheckerModal(true);
+            }
         }
 
         function clearCurrentPlaylist() {
@@ -1580,13 +1728,13 @@
 
         function setQuickTab(tab) {
             state.quickTab = tab;
-            ['all', 'favorites', 'recent', 'working'].forEach(t => {
+            ['all', 'working', 'offline', 'favorites', 'recent'].forEach(t => {
                 const btn = document.getElementById(`tab-${t}`);
                 if (!btn) return;
                 if (t === tab) {
-                    btn.className = 'py-2 px-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition flex items-center justify-center gap-1';
+                    btn.className = 'py-2 px-1 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition flex items-center justify-center gap-1';
                 } else {
-                    btn.className = 'py-2 px-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1';
+                    btn.className = 'py-2 px-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1';
                 }
             });
             applyFilters();
@@ -1621,12 +1769,12 @@
             document.getElementById('languageFilter').value = 'ALL';
             document.getElementById('sortFilter').value = 'default';
 
-            ['all', 'favorites', 'recent', 'working'].forEach(t => {
+            ['all', 'working', 'offline', 'favorites', 'recent'].forEach(t => {
                 const btn = document.getElementById(`tab-${t}`);
                 if (!btn) return;
                 btn.className = t === 'all'
-                    ? 'py-2 px-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition flex items-center justify-center gap-1'
-                    : 'py-2 px-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1';
+                    ? 'py-2 px-1 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition flex items-center justify-center gap-1'
+                    : 'py-2 px-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1';
             });
 
             populateFilterDropdowns();
@@ -1652,6 +1800,9 @@
             } else if (state.quickTab === 'working') {
                 const workSet = new Set(state.workingUrls);
                 list = list.filter(ch => workSet.has(ch.url));
+            } else if (state.quickTab === 'offline') {
+                const offSet = new Set(state.offlineUrls);
+                list = list.filter(ch => offSet.has(ch.url));
             }
 
             if (state.selectedCategory !== 'ALL') {
@@ -1758,11 +1909,21 @@
             const fragment = document.createDocumentFragment();
             const favSet = new Set(state.favorites);
             const workSet = new Set(state.workingUrls);
+            const offSet = new Set(state.offlineUrls);
 
             slice.forEach(ch => {
                 const isPlaying = state.currentChannel && state.currentChannel.url === ch.url;
                 const isFav = favSet.has(ch.url);
                 const isWorking = workSet.has(ch.url);
+                const isOffline = offSet.has(ch.url);
+
+                const statusBadgeHtml = isPlaying
+                    ? '<span class="w-2 h-2 rounded-full bg-indigo-500 live-dot shrink-0" title="Reproduciendo"></span>'
+                    : (isWorking
+                        ? '<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0" title="Verificado en línea"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>ON</span>'
+                        : (isOffline
+                            ? '<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0" title="Caído o sin respuesta"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>OFF</span>'
+                            : ''));
 
                 const el = document.createElement('div');
                 if (state.viewMode === 'list') {
@@ -1779,7 +1940,7 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5">
                                     <p class="text-xs sm:text-sm font-semibold truncate ${isPlaying ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(ch.name)}</p>
-                                    ${isPlaying ? '<span class="w-2 h-2 rounded-full bg-indigo-500 live-dot shrink-0"></span>' : (isWorking ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Probado activo"></span>' : '')}
+                                    ${statusBadgeHtml}
                                 </div>
                                 <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                     <span class="truncate">${escapeHtml(ch.category)}</span>
@@ -1850,10 +2011,17 @@
         }
 
         function updateHeaderStats() {
+            const urlSet = new Set(state.channels.map(c => c.url));
+            const onlineInList = state.workingUrls.filter(u => urlSet.has(u)).length;
+            const offlineInList = state.offlineUrls.filter(u => urlSet.has(u)).length;
+
             document.getElementById('statTotalChannels').textContent = state.channels.length.toLocaleString();
-            document.getElementById('statFilteredChannels').textContent = state.filteredChannels.length.toLocaleString();
+            const onlineEl = document.getElementById('statOnlineChannels');
+            const offlineEl = document.getElementById('statOfflineChannels');
+            if (onlineEl) onlineEl.textContent = onlineInList.toLocaleString();
+            if (offlineEl) offlineEl.textContent = offlineInList.toLocaleString();
             document.getElementById('statFavorites').textContent = state.favorites.length.toLocaleString();
-            document.getElementById('resultsCounterText').textContent = `Mostrando ${state.filteredChannels.length.toLocaleString()} de ${state.channels.length.toLocaleString()} canales`;
+            document.getElementById('resultsCounterText').textContent = `Mostrando ${state.filteredChannels.length.toLocaleString()} de ${state.channels.length.toLocaleString()} canales (${onlineInList} activos)`;
         }
 
         // =========================================================================
@@ -1953,7 +2121,8 @@
             video.load();
 
             // Advertencia si la página está en HTTPS y el stream es HTTP (bloqueo de contenido mixto en navegadores)
-            const isMixedContent = window.location.protocol === 'https:' && ch.url.toLowerCase().startsWith('http://');
+            const isElectronApp = /electron/i.test(navigator.userAgent || '');
+            const isMixedContent = !isElectronApp && window.location.protocol === 'https:' && ch.url.toLowerCase().startsWith('http://');
             if (isMixedContent) {
                 showPlayerError('Este enlace usa HTTP inseguro y tu navegador bloquea contenido mixto en HTTPS. Usa "Abrir Externo" o filtra solo HTTPS.');
                 refreshChannelListPreservingScroll();
@@ -2103,6 +2272,9 @@
 
         function showPlayerError(message) {
             clearPlaybackWatchdog();
+            if (state.currentChannel?.url) {
+                markChannelAsOffline(state.currentChannel.url);
+            }
             document.getElementById('playerLoadingOverlay').classList.add('hidden');
             document.getElementById('tapToUnmuteBanner').classList.add('hidden');
             document.getElementById('playerErrorOverlay').classList.remove('hidden');
@@ -2167,10 +2339,283 @@
         }
 
         function markChannelAsWorking(url) {
+            state.offlineUrls = state.offlineUrls.filter(u => u !== url);
+            localStorage.setItem('iptv_offline', JSON.stringify(state.offlineUrls.slice(-500)));
+
             if (!state.workingUrls.includes(url)) {
                 state.workingUrls.push(url);
-                localStorage.setItem('iptv_working', JSON.stringify(state.workingUrls.slice(-200)));
+                localStorage.setItem('iptv_working', JSON.stringify(state.workingUrls.slice(-500)));
             }
+            updateHeaderStats();
+            refreshChannelListPreservingScroll();
+        }
+
+        function markChannelAsOffline(url) {
+            state.workingUrls = state.workingUrls.filter(u => u !== url);
+            localStorage.setItem('iptv_working', JSON.stringify(state.workingUrls.slice(-500)));
+
+            if (!state.offlineUrls.includes(url)) {
+                state.offlineUrls.push(url);
+                localStorage.setItem('iptv_offline', JSON.stringify(state.offlineUrls.slice(-500)));
+            }
+            updateHeaderStats();
+            refreshChannelListPreservingScroll();
+        }
+
+        // =========================================================================
+        // VERIFICADOR MASIVO DE CANALES ACTIVOS / EN LÍNEA
+        // =========================================================================
+        function openStreamCheckerModal(autoStart = false) {
+            if (state.channels.length === 0) {
+                showToast('Carga primero una lista de canales para verificar', 'warning');
+                return;
+            }
+            document.getElementById('streamCheckerModal').classList.remove('hidden');
+            updateCheckerCountersUI(0, 0, state.channels.length);
+            lucide.createIcons();
+            if (autoStart) {
+                startBatchStreamCheck();
+            }
+        }
+
+        function closeStreamCheckerModal() {
+            if (state.checkerRunning) {
+                stopBatchStreamCheck();
+            }
+            document.getElementById('streamCheckerModal').classList.add('hidden');
+        }
+
+        function updateCheckerCountersUI(online, offline, pending, processed = 0, total = 0) {
+            document.getElementById('checkerOnlineCount').textContent = online.toLocaleString();
+            document.getElementById('checkerOfflineCount').textContent = offline.toLocaleString();
+            document.getElementById('checkerPendingCount').textContent = pending.toLocaleString();
+
+            const pct = total > 0 ? Math.round((processed / total) * 100) : 0;
+            document.getElementById('checkerProgressBar').style.width = `${pct}%`;
+            document.getElementById('checkerProgressText').textContent = `${processed} / ${total} (${pct}%)`;
+
+            const purgeBtn = document.getElementById('purgeOfflineBtn');
+            if (purgeBtn) purgeBtn.classList.toggle('hidden', offline === 0);
+        }
+
+        async function checkSingleChannelStream(ch, timeoutMs, signal) {
+            const isElectronApp = /electron/i.test(navigator.userAgent || '');
+            if (!isElectronApp && window.location.protocol === 'https:' && ch.url.toLowerCase().startsWith('http://')) {
+                return { ok: false, reason: 'HTTP bloqueado en HTTPS' };
+            }
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            if (signal) {
+                signal.addEventListener('abort', () => controller.abort(), { once: true });
+            }
+
+            try {
+                const res = await fetch(ch.url, {
+                    method: 'GET',
+                    mode: 'cors',
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+
+                if (!res.ok) {
+                    return { ok: false, reason: `HTTP ${res.status}` };
+                }
+
+                const contentType = (res.headers.get('content-type') || '').toLowerCase();
+                if (contentType.includes('text/html')) {
+                    return { ok: false, reason: 'Respuesta HTML (no stream)' };
+                }
+
+                // Leemos un fragmento pequeño para validar manifiesto M3U8 o flujo binario activo
+                if (res.body && typeof res.body.getReader === 'function') {
+                    const reader = res.body.getReader();
+                    const { value } = await reader.read();
+                    reader.cancel().catch(() => {});
+                    if (value && value.length > 0) {
+                        const snippet = new TextDecoder().decode(value.slice(0, 256));
+                        if (ch.url.toLowerCase().includes('.m3u') && !snippet.includes('#EXTM3U') && snippet.trim().startsWith('<')) {
+                            return { ok: false, reason: 'Manifiesto M3U8 inválido' };
+                        }
+                    }
+                }
+
+                return { ok: true, reason: 'En línea' };
+            } catch (err) {
+                clearTimeout(timer);
+                if (err && err.name === 'AbortError') {
+                    return { ok: false, reason: 'Tiempo agotado' };
+                }
+                // Respaldo mediante sonda rápida <video> por si el servidor no envía cabeceras CORS a fetch pero sí reproduce en <video>
+                return await probeVideoElementFallback(ch.url, Math.min(timeoutMs, 4500));
+            }
+        }
+
+        function probeVideoElementFallback(url, timeoutMs) {
+            return new Promise((resolve) => {
+                const tempVideo = document.createElement('video');
+                tempVideo.muted = true;
+                tempVideo.preload = 'metadata';
+                let settled = false;
+
+                const finish = (ok, reason) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    tempVideo.onerror = null;
+                    tempVideo.onloadedmetadata = null;
+                    tempVideo.removeAttribute('src');
+                    tempVideo.load();
+                    resolve({ ok, reason });
+                };
+
+                const timer = setTimeout(() => finish(false, 'Sin respuesta / CORS'), timeoutMs);
+                tempVideo.onloadedmetadata = () => finish(true, 'En línea (Media)');
+                tempVideo.onerror = () => finish(false, 'Stream caído o bloqueado');
+                tempVideo.src = url;
+            });
+        }
+
+        async function startBatchStreamCheck() {
+            if (state.checkerRunning) return;
+
+            const scope = document.getElementById('checkerScopeSelect').value;
+            const timeoutMs = parseInt(document.getElementById('checkerTimeoutSelect').value, 10) || 6500;
+
+            let targets = [];
+            if (scope === 'filtered') {
+                targets = [...state.filteredChannels];
+            } else if (scope === 'unchecked') {
+                const known = new Set([...state.workingUrls, ...state.offlineUrls]);
+                targets = state.channels.filter(c => !known.has(c.url));
+            } else {
+                targets = [...state.channels];
+            }
+
+            if (targets.length === 0) {
+                showToast('No hay canales pendientes en el alcance seleccionado', 'info');
+                return;
+            }
+
+            state.checkerRunning = true;
+            state.checkerAbortController = new AbortController();
+            const signal = state.checkerAbortController.signal;
+
+            document.getElementById('startCheckBtn').classList.add('hidden');
+            document.getElementById('stopCheckBtn').classList.remove('hidden');
+            document.getElementById('checkerStatusLabel').textContent = 'Verificando enlaces en paralelo...';
+
+            const logContainer = document.getElementById('checkerLiveLog');
+            logContainer.innerHTML = '';
+
+            let onlineCount = 0;
+            let offlineCount = 0;
+            let processedCount = 0;
+            const total = targets.length;
+            const concurrency = 6;
+            let cursor = 0;
+
+            updateCheckerCountersUI(0, 0, total, 0, total);
+
+            const worker = async () => {
+                while (cursor < total && !signal.aborted) {
+                    const idx = cursor++;
+                    const ch = targets[idx];
+                    const result = await checkSingleChannelStream(ch, timeoutMs, signal);
+                    if (signal.aborted) break;
+
+                    processedCount++;
+                    if (result.ok) {
+                        onlineCount++;
+                        if (!state.workingUrls.includes(ch.url)) state.workingUrls.push(ch.url);
+                        state.offlineUrls = state.offlineUrls.filter(u => u !== ch.url);
+                    } else {
+                        offlineCount++;
+                        if (!state.offlineUrls.includes(ch.url)) state.offlineUrls.push(ch.url);
+                        state.workingUrls = state.workingUrls.filter(u => u !== ch.url);
+                    }
+
+                    const row = document.createElement('div');
+                    row.className = 'px-4 py-2 flex items-center justify-between gap-2';
+                    row.innerHTML = `
+                        <div class="min-w-0 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full ${result.ok ? 'bg-emerald-500' : 'bg-rose-500'} shrink-0"></span>
+                            <span class="font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(ch.name)}</span>
+                        </div>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 ${
+                            result.ok
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        }">${escapeHtml(result.reason)}</span>
+                    `;
+                    logContainer.prepend(row);
+                    if (logContainer.children.length > 80) {
+                        logContainer.lastElementChild.remove();
+                    }
+
+                    updateCheckerCountersUI(onlineCount, offlineCount, total - processedCount, processedCount, total);
+                }
+            };
+
+            await Promise.all(Array.from({ length: Math.min(concurrency, total) }, () => worker()));
+
+            localStorage.setItem('iptv_working', JSON.stringify(state.workingUrls.slice(-1000)));
+            localStorage.setItem('iptv_offline', JSON.stringify(state.offlineUrls.slice(-1000)));
+
+            state.checkerRunning = false;
+            document.getElementById('startCheckBtn').classList.remove('hidden');
+            document.getElementById('stopCheckBtn').classList.add('hidden');
+            document.getElementById('checkerStatusLabel').textContent = signal.aborted
+                ? 'Verificación detenida por el usuario'
+                : `Verificación completada: ${onlineCount} en línea, ${offlineCount} caídos`;
+
+            updateHeaderStats();
+            applyFilters();
+            lucide.createIcons();
+            showToast(`Verificación finalizada: ${onlineCount} canales activos`, 'success');
+        }
+
+        function stopBatchStreamCheck() {
+            if (state.checkerAbortController) {
+                state.checkerAbortController.abort();
+            }
+            state.checkerRunning = false;
+            document.getElementById('startCheckBtn').classList.remove('hidden');
+            document.getElementById('stopCheckBtn').classList.add('hidden');
+        }
+
+        function removeOfflineChannelsFromPlaylist() {
+            const offSet = new Set(state.offlineUrls);
+            const before = state.channels.length;
+            state.channels = state.channels.filter(c => !offSet.has(c.url)).map((ch, idx) => ({ ...ch, _origIdx: idx }));
+            const removedCount = before - state.channels.length;
+
+            populateFilterDropdowns();
+            applyFilters();
+            updateHeaderStats();
+            document.getElementById('purgeOfflineBtn').classList.add('hidden');
+            showToast(`Se eliminaron ${removedCount} canales caídos de la lista`, 'success');
+        }
+
+        function filterOnlyOnlineFromChecker() {
+            closeStreamCheckerModal();
+            setQuickTab('working');
+        }
+
+        function exportOnlyOnlineChannels(format = 'm3u') {
+            const workSet = new Set(state.workingUrls);
+            const activeItems = state.channels.filter(c => workSet.has(c.url));
+            if (activeItems.length === 0) {
+                showToast('Aún no hay canales verificados en línea para exportar', 'warning');
+                return;
+            }
+            if (format === 'm3u') {
+                triggerDownload(buildM3UString(activeItems), 'iptv-canales-activos.m3u', 'audio/x-mpegurl;charset=utf-8');
+            } else {
+                triggerDownload(JSON.stringify(activeItems, null, 2), 'iptv-canales-activos.json', 'application/json;charset=utf-8');
+            }
+            showToast(`Exportados ${activeItems.length} canales activos en línea`, 'success');
         }
 
         // =========================================================================
@@ -2255,7 +2700,7 @@
             const cached = state.libraryCache[id];
 
             if (cached && (Date.now() - cached.timestamp) < sixHours && Array.isArray(cached.channels) && cached.channels.length > 0) {
-                loadChannelsData(cached.channels, item.name, true, mergeMode);
+                loadChannelsData(cached.channels, item.name, true, mergeMode, true);
                 closeLibraryModal();
                 return;
             }
@@ -2273,7 +2718,7 @@
                     localStorage.setItem('iptv_library_cache', JSON.stringify(state.libraryCache));
                 } catch (_) {}
 
-                loadChannelsData(parsed, item.name, true, mergeMode);
+                loadChannelsData(parsed, item.name, true, mergeMode, true);
                 closeLibraryModal();
             } catch (err) {
                 showToast(`Error al cargar ${item.name}: ${err.message}`, 'error');
@@ -2499,7 +2944,7 @@
             const countryText = document.getElementById('apiCountrySelect').selectedOptions[0]?.text || 'API';
             const catText = document.getElementById('apiCategorySelect').selectedOptions[0]?.text || 'General';
             const label = `API iptv-org (${catText} · ${countryText})`;
-            loadChannelsData(list, label, true, mergeMode);
+            loadChannelsData(list, label, true, mergeMode, true);
             closeApiBuilderModal();
         }
 
@@ -2554,6 +2999,7 @@
         async function loadPlaylistFromUrl() {
             const url = document.getElementById('playlistUrlInput').value.trim();
             const customName = document.getElementById('playlistNameInput').value.trim();
+            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true;
             if (!isValidStreamUrl(url)) {
                 showModalFeedback('Introduce una URL válida que comience por http:// o https://', true);
                 return;
@@ -2566,8 +3012,8 @@
                 const text = await res.text();
                 const parsed = parseM3U(text);
                 if (parsed.length === 0) throw new Error('No se detectaron canales en la respuesta.');
-                loadChannelsData(parsed, customName || inferNameFromUrl(url), true, false);
                 closePlaylistModal();
+                loadChannelsData(parsed, customName || inferNameFromUrl(url), true, false, autoVerify);
             } catch (err) {
                 showModalFeedback(`No se pudo descargar la lista: ${err.message}`, true);
             } finally {
@@ -2578,6 +3024,7 @@
         function handleFileUpload(event) {
             const file = event.target.files?.[0];
             if (!file) return;
+            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true;
             const reader = new FileReader();
             reader.onload = (e) => {
                 const parsed = parseM3U(String(e.target?.result || ''));
@@ -2585,8 +3032,8 @@
                     showModalFeedback('El archivo no contiene canales M3U válidos.', true);
                     return;
                 }
-                loadChannelsData(parsed, file.name.replace(/\.(m3u8?|txt)$/i, ''), true, false);
                 closePlaylistModal();
+                loadChannelsData(parsed, file.name.replace(/\.(m3u8?|txt)$/i, ''), true, false, autoVerify);
             };
             reader.readAsText(file);
         }
@@ -2594,6 +3041,7 @@
         function loadPlaylistFromRawText() {
             const raw = document.getElementById('rawM3uTextarea').value.trim();
             const name = document.getElementById('rawPlaylistName').value.trim() || 'Lista Pegada';
+            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true;
             if (!raw) {
                 showModalFeedback('Pega contenido en formato #EXTM3U primero.', true);
                 return;
@@ -2603,8 +3051,8 @@
                 showModalFeedback('No se encontraron enlaces válidos en el texto.', true);
                 return;
             }
-            loadChannelsData(parsed, name, true, false);
             closePlaylistModal();
+            loadChannelsData(parsed, name, true, false, autoVerify);
         }
 
         function savePlaylistRecord(name, totalCount, previewChannels) {
@@ -2653,8 +3101,9 @@
         function loadSavedPlaylistByIndex(idx) {
             const pl = state.savedPlaylists[idx];
             if (!pl || !Array.isArray(pl.preview)) return;
-            loadChannelsData(pl.preview, pl.name, false, false);
+            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true;
             closePlaylistModal();
+            loadChannelsData(pl.preview, pl.name, false, false, autoVerify);
         }
 
         function deleteSavedPlaylist(idx, event) {
@@ -2674,6 +3123,12 @@
         }
 
         function openExportModal() {
+            const urlSet = new Set(state.channels.map(c => c.url));
+            const onlineCount = state.workingUrls.filter(u => urlSet.has(u)).length;
+            const countText = document.getElementById('exportOnlineCountText');
+            if (countText) {
+                countText.textContent = `${onlineCount} canales verificados en línea disponibles.`;
+            }
             document.getElementById('exportModal').classList.remove('hidden');
             lucide.createIcons();
         }
@@ -2685,8 +3140,12 @@
         function exportPlaylist(format) {
             const scope = document.getElementById('exportScopeSelect').value;
             let items = [];
-            if (scope === 'all') items = state.channels;
-            else if (scope === 'favorites') {
+            if (scope === 'working') {
+                const workSet = new Set(state.workingUrls);
+                items = state.channels.filter(c => workSet.has(c.url));
+            } else if (scope === 'all') {
+                items = state.channels;
+            } else if (scope === 'favorites') {
                 const favSet = new Set(state.favorites);
                 items = state.channels.filter(c => favSet.has(c.url));
             } else {
@@ -2694,14 +3153,20 @@
             }
 
             if (items.length === 0) {
-                showToast('No hay canales en la selección para exportar', 'warning');
+                showToast(
+                    scope === 'working'
+                        ? 'No hay canales verificados en línea aún. Ejecuta "Verificar Activos" primero.'
+                        : 'No hay canales en la selección para exportar',
+                    'warning'
+                );
                 return;
             }
 
+            const filenameBase = scope === 'working' ? 'iptv-activos-en-linea' : 'iptv-export';
             if (format === 'm3u') {
-                triggerDownload(buildM3UString(items), 'iptv-export.m3u', 'audio/x-mpegurl;charset=utf-8');
+                triggerDownload(buildM3UString(items), `${filenameBase}.m3u`, 'audio/x-mpegurl;charset=utf-8');
             } else {
-                triggerDownload(JSON.stringify(items, null, 2), 'iptv-export.json', 'application/json;charset=utf-8');
+                triggerDownload(JSON.stringify(items, null, 2), `${filenameBase}.json`, 'application/json;charset=utf-8');
             }
             closeExportModal();
             showToast(`Exportados ${items.length} canales (.${format.toUpperCase()})`, 'success');
