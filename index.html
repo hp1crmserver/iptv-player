@@ -910,7 +910,10 @@
                         <input type="checkbox" id="apiRequireLogo" onchange="buildCustomApiPlaylist()" class="rounded text-violet-600 focus:ring-violet-500">
                         <span>Solo con logotipo</span>
                     </label>
-                    <button onclick="refreshApiData(true)" class="ml-auto text-violet-600 dark:text-violet-400 hover:underline font-semibold flex items-center gap-1">
+                    <button type="button" onclick="resetApiBuilderFields()" class="ml-auto text-slate-600 dark:text-slate-300 hover:text-violet-600 dark:hover:text-violet-400 font-semibold flex items-center gap-1 transition">
+                        <i data-lucide="eraser" class="w-3.5 h-3.5"></i> Limpiar campos
+                    </button>
+                    <button onclick="refreshApiData(true)" class="text-violet-600 dark:text-violet-400 hover:underline font-semibold flex items-center gap-1">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refrescar JSON
                     </button>
                 </div>
@@ -2472,10 +2475,37 @@
         // =========================================================================
         function openApiBuilderModal() {
             document.getElementById('apiBuilderModal').classList.remove('hidden');
+            resetApiBuilderFields(false);
             lucide.createIcons();
             if (!state.apiData.loaded) {
                 refreshApiData(false);
             } else {
+                buildCustomApiPlaylist();
+            }
+        }
+
+        function resetApiBuilderFields(rebuild = true) {
+            const countrySel = document.getElementById('apiCountrySelect');
+            const categorySel = document.getElementById('apiCategorySelect');
+            const languageSel = document.getElementById('apiLanguageSelect');
+            const limitSel = document.getElementById('apiLimitSelect');
+            const keywordInput = document.getElementById('apiKeywordInput');
+            const protocolSel = document.getElementById('apiProtocolSelect');
+            const hideNsfw = document.getElementById('apiHideNsfw');
+            const hideClosed = document.getElementById('apiHideClosed');
+            const requireLogo = document.getElementById('apiRequireLogo');
+
+            if (countrySel) countrySel.value = 'ALL';
+            if (categorySel) categorySel.value = 'ALL';
+            if (languageSel) languageSel.value = 'ALL';
+            if (limitSel) limitSel.value = '250';
+            if (keywordInput) keywordInput.value = '';
+            if (protocolSel) protocolSel.value = 'HTTPS_ONLY';
+            if (hideNsfw) hideNsfw.checked = true;
+            if (hideClosed) hideClosed.checked = true;
+            if (requireLogo) requireLogo.checked = false;
+
+            if (rebuild && state.apiData.loaded) {
                 buildCustomApiPlaylist();
             }
         }
@@ -2575,9 +2605,10 @@
             languageSel.innerHTML = `<option value="ALL">Todos los idiomas</option>` +
                 languagesSorted.map(([code, name]) => `<option value="${escapeHtml(code)}">${escapeHtml(name)}</option>`).join('');
 
-            if (state.apiData.languages.has('spa')) {
-                languageSel.value = 'spa';
-            }
+            // Dejar todos los selectores limpios en "ALL" por defecto
+            countrySel.value = 'ALL';
+            categorySel.value = 'ALL';
+            languageSel.value = 'ALL';
         }
 
         function buildCustomApiPlaylist() {
@@ -2972,27 +3003,54 @@
 
         function initPwaSupport() {
             try {
+                const isHttpOrigin = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Crect x='96' y='152' width='320' height='224' rx='32' fill='none' stroke='white' stroke-width='28'/%3E%3Cpath d='M184 96l72 56 72-56' fill='none' stroke='white' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='224,220 224,308 304,264' fill='white'/%3E%3C/svg%3E";
+
                 const manifest = {
                     name: 'IPTV Stream Hub v2.1',
                     short_name: 'IPTV Hub',
-                    start_url: '.',
+                    description: 'Dashboard reproductor de listas IPTV con HLS, verificador en línea y API de iptv-org',
+                    start_url: isHttpOrigin ? window.location.href.split('#')[0] : './',
+                    scope: isHttpOrigin ? new URL('./', window.location.href).href : './',
                     display: 'standalone',
+                    orientation: 'any',
                     background_color: '#0f172a',
                     theme_color: '#4f46e5',
-                    icons: [{
-                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234f46e5'/%3E%3Cpolygon points='224,220 224,308 304,264' fill='white'/%3E%3C/svg%3E",
-                        sizes: '512x512',
-                        type: 'image/svg+xml'
-                    }]
+                    icons: [
+                        { src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                        { src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                    ]
                 };
-                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+
                 const link = document.getElementById('pwaManifestLink');
-                if (link) link.href = URL.createObjectURL(blob);
+                if (link) {
+                    const encoded = encodeURIComponent(JSON.stringify(manifest));
+                    link.setAttribute('href', `data:application/manifest+json;charset=utf-8,${encoded}`);
+                }
+
+                // Registrar Service Worker ligero si se ejecuta en HTTPS o localhost
+                if (isHttpOrigin && 'serviceWorker' in navigator && window.self === window.top) {
+                    const swCode = `
+                        self.addEventListener('install', (e) => self.skipWaiting());
+                        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                        self.addEventListener('fetch', () => {});
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'text/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                }
             } catch (_) {}
 
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
                 state.deferredInstallPrompt = e;
+                document.getElementById('nativePwaInstallBox')?.classList.remove('hidden');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                state.deferredInstallPrompt = null;
+                document.getElementById('nativePwaInstallBox')?.classList.add('hidden');
+                showToast('IPTV Stream Hub instalada correctamente', 'success');
             });
         }
 
