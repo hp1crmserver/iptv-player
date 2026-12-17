@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>IPTV Stream Hub - Dashboard Reproductor</title>
+    <title>IPTV Stream Hub v2.1 - Dashboard Reproductor</title>
 
     <!-- Metadatos PWA para instalación en Escritorio, Android e iOS -->
     <meta name="application-name" content="IPTV Stream Hub">
@@ -144,6 +144,7 @@
                         <div class="min-w-0">
                             <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none flex items-center gap-1.5">
                                 <span class="truncate">IPTV Stream Hub</span>
+                                <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold shrink-0">v2.1</span>
                                 <span class="hidden xs:inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 font-semibold shrink-0">HLS</span>
                             </h1>
                             <div class="flex items-center gap-1 mt-0.5">
@@ -1131,354 +1132,48 @@
             initPwaSupport();
             initTheme();
             bindEvents();
-            loadChannelsData(DEMO_PLAYLIST, 'Lista Demo Integrada', false);
+            restoreLastSession();
             renderSavedPlaylists();
             renderLibraryCatalog();
             lucide.createIcons();
         });
 
-        function initPwaSupport() {
-            const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234f46e5'/%3E%3Crect x='96' y='152' width='320' height='224' rx='32' fill='none' stroke='white' stroke-width='28'/%3E%3Cpolygon points='224,220 224,308 304,264' fill='white'/%3E%3C/svg%3E";
-            const manifestObj = {
-                name: 'IPTV Stream Hub - Dashboard Reproductor',
-                short_name: 'IPTV Hub',
-                start_url: window.location.href,
-                display: 'standalone',
-                background_color: '#020617',
-                theme_color: '#4f46e5',
-                icons: [
-                    { src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-                    { src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-                ]
-            };
+        // Restaura la última lista cargada y los favoritos guardados en localStorage
+        function restoreLastSession() {
             try {
-                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-                const manifestUrl = URL.createObjectURL(manifestBlob);
-                const linkEl = document.getElementById('pwaManifestLink');
-                if (linkEl) linkEl.href = manifestUrl;
-            } catch (_) {}
-
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                state.deferredInstallPrompt = e;
-                const nativeBox = document.getElementById('nativePwaInstallBox');
-                if (nativeBox) nativeBox.classList.remove('hidden');
-            });
-        }
-
-        function openInstallHelpModal() {
-            const modal = document.getElementById('installHelpModal');
-            const notice = document.getElementById('iframeSandboxNotice');
-            const isEmbedded = window.self !== window.top || window.location.protocol === 'blob:' || window.location.protocol === 'about:';
-            if (notice) notice.classList.toggle('hidden', !isEmbedded);
-            modal.classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeInstallHelpModal() {
-            document.getElementById('installHelpModal').classList.add('hidden');
-        }
-
-        async function triggerNativePwaInstall() {
-            if (!state.deferredInstallPrompt) return;
-            state.deferredInstallPrompt.prompt();
-            const choice = await state.deferredInstallPrompt.userChoice;
-            if (choice && choice.outcome === 'accepted') {
-                showToast('Aplicación instalada en tu dispositivo', 'success');
-                closeInstallHelpModal();
-            }
-            state.deferredInstallPrompt = null;
-            document.getElementById('nativePwaInstallBox')?.classList.add('hidden');
-        }
-
-        function downloadStandaloneApp() {
-            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-            triggerDownload(htmlContent, 'iptv-stream-hub.html', 'text/html;charset=utf-8');
-            showToast('Archivo HTML descargado. Ábrelo directamente en tu navegador.', 'success');
-        }
-
-        function initTheme() {
-            applyTheme(state.theme);
-            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-                if (state.theme === 'system') applyTheme('system');
-            });
-        }
-
-        function setTheme(mode) {
-            state.theme = mode;
-            localStorage.setItem('iptv_theme', mode);
-            applyTheme(mode);
-        }
-
-        function applyTheme(mode) {
-            const root = document.documentElement;
-            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const isDark = mode === 'dark' || (mode === 'system' && systemDark);
-            root.classList.toggle('dark', isDark);
-
-            ['light', 'dark', 'system'].forEach(m => {
-                const btn = document.getElementById(`theme-btn-${m}`);
-                if (!btn) return;
-                if (m === mode) {
-                    btn.classList.add('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs');
-                    btn.classList.remove('text-slate-500', 'dark:text-slate-400');
-                } else {
-                    btn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs');
-                    btn.classList.add('text-slate-500', 'dark:text-slate-400');
+                const rawPlaylist = localStorage.getItem('iptv_active_playlist');
+                const savedName = localStorage.getItem('iptv_active_playlist_name');
+                const savedFavs = JSON.parse(localStorage.getItem('iptv_favorites') || '[]');
+                if (Array.isArray(savedFavs)) {
+                    state.favorites = savedFavs;
                 }
-            });
-        }
 
-        function bindEvents() {
-            const searchInput = document.getElementById('searchInput');
-            searchInput.addEventListener('input', (e) => {
-                state.searchQuery = e.target.value.trim();
-                document.getElementById('clearSearchBtn').classList.toggle('hidden', state.searchQuery === '');
-                applyFilters();
-            });
-
-            const video = document.getElementById('videoPlayer');
-            const playerWrapper = document.getElementById('player-wrapper');
-
-            video.addEventListener('playing', () => {
-                clearPlaybackWatchdog();
-                hidePlayerOverlays();
-                document.getElementById('tapToUnmuteBanner').classList.add('hidden');
-                document.getElementById('liveIndicatorBadge').classList.remove('hidden');
-                document.getElementById('liveIndicatorBadge').classList.add('flex');
-                if (state.currentChannel) {
-                    markChannelAsWorking(state.currentChannel.url);
-                }
-            });
-
-            video.addEventListener('loadedmetadata', () => {
-                if (video.videoHeight && !state.hlsInstance) {
-                    const badge = document.getElementById('streamResolutionBadge');
-                    badge.textContent = `${video.videoHeight}p`;
-                    badge.classList.remove('hidden');
-                }
-            });
-
-            video.addEventListener('waiting', () => {
-                if (state.currentChannel && !video.paused && document.getElementById('playerErrorOverlay').classList.contains('hidden')) {
-                    document.getElementById('playerLoadingOverlay').classList.remove('hidden');
-                }
-            });
-
-            video.addEventListener('dblclick', (e) => {
-                e.preventDefault();
-                toggleFullscreen();
-            });
-
-            video.addEventListener('volumechange', updateMuteIcon);
-
-            // Soporte para botón nativo de pantalla completa en iOS Safari (<video>)
-            video.addEventListener('webkitbeginfullscreen', () => {
-                syncFullscreenUI();
-            });
-            video.addEventListener('webkitendfullscreen', () => {
-                syncFullscreenUI();
-            });
-
-            playerWrapper.addEventListener('mousemove', handlePlayerMouseActivity);
-            playerWrapper.addEventListener('touchstart', (e) => {
-                handlePlayerMouseActivity();
-                if (e.touches && e.touches.length === 1) {
-                    state.touchStartX = e.touches[0].clientX;
-                    state.touchStartY = e.touches[0].clientY;
-                }
-            }, { passive: true });
-
-            playerWrapper.addEventListener('touchend', (e) => {
-                if (!e.changedTouches || e.changedTouches.length !== 1 || !state.currentChannel) return;
-                const deltaX = e.changedTouches[0].clientX - state.touchStartX;
-                const deltaY = e.changedTouches[0].clientY - state.touchStartY;
-                if (Math.abs(deltaX) > 75 && Math.abs(deltaX) > Math.abs(deltaY) * 1.6) {
-                    if (deltaX < 0) {
-                        playNextChannel();
-                        showToast(`Siguiente: ${state.currentChannel?.name || ''}`, 'info');
-                    } else {
-                        playPreviousChannel();
-                        showToast(`Anterior: ${state.currentChannel?.name || ''}`, 'info');
-                    }
-                }
-            }, { passive: true });
-
-            document.addEventListener('keydown', (e) => {
-                const tag = document.activeElement?.tagName?.toLowerCase();
-                if (tag === 'input' || tag === 'textarea' || tag === 'select') {
-                    if (e.key === 'Escape' && state.isTheaterFullscreen) {
-                        exitTheaterFullscreen();
-                    }
-                    return;
-                }
-                if (e.key.toLowerCase() === 'f') {
-                    e.preventDefault();
-                    toggleFullscreen();
-                } else if (e.key.toLowerCase() === 'm') {
-                    e.preventDefault();
-                    toggleMute();
-                } else if (e.key === ' ') {
-                    if (state.currentChannel) {
-                        e.preventDefault();
-                        if (video.paused) video.play().catch(() => {});
-                        else video.pause();
-                    }
-                } else if (e.key === 'Escape' && state.isTheaterFullscreen) {
-                    e.preventDefault();
-                    exitTheaterFullscreen();
-                }
-            });
-
-            ['fullscreenchange', 'webkitfullscreenchange', 'msfullscreenchange'].forEach(ev => {
-                document.addEventListener(ev, syncFullscreenUI);
-            });
-        }
-
-        // =========================================================================
-        // PANTALLA COMPLETA MULTI-NAVEGADOR (iOS, Android, Desktop, iframe)
-        // =========================================================================
-        function isNativeFullscreenActive() {
-            const video = document.getElementById('videoPlayer');
-            return Boolean(
-                document.fullscreenElement ||
-                document.webkitFullscreenElement ||
-                document.msFullscreenElement ||
-                (video && video.webkitDisplayingFullscreen)
-            );
-        }
-
-        function toggleFullscreen() {
-            const wrapper = document.getElementById('player-wrapper');
-            const video = document.getElementById('videoPlayer');
-            if (!wrapper) return;
-
-            if (isNativeFullscreenActive()) {
-                if (video && video.webkitDisplayingFullscreen && typeof video.webkitExitFullscreen === 'function') {
-                    video.webkitExitFullscreen();
-                    return;
-                }
-                const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
-                if (exitFn) exitFn.call(document).catch(() => exitTheaterFullscreen());
-                return;
-            }
-
-            if (state.isTheaterFullscreen) {
-                exitTheaterFullscreen();
-                return;
-            }
-
-            // En iPhone / iOS Safari, el elemento <video> usa webkitEnterFullscreen para pantalla completa nativa
-            if (isAppleMobileOrSafari() && video && typeof video.webkitEnterFullscreen === 'function') {
-                try {
-                    video.webkitEnterFullscreen();
-                    return;
-                } catch (_) {
-                    enterTheaterFullscreen();
-                    return;
-                }
-            }
-
-            const reqFn = wrapper.requestFullscreen || wrapper.webkitRequestFullscreen || wrapper.msRequestFullscreen;
-            if (reqFn) {
-                try {
-                    const promise = reqFn.call(wrapper);
-                    if (promise && typeof promise.then === 'function') {
-                        promise.then(() => syncFullscreenUI()).catch(() => enterTheaterFullscreen());
+                if (rawPlaylist) {
+                    const parsed = JSON.parse(rawPlaylist);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        loadChannelsData(parsed, savedName || 'Lista de la última sesión', false, false, false);
+                        showToast(`Sesión restaurada: ${savedName || 'Última lista'} (${parsed.length} canales)`, 'info');
                         return;
                     }
-                } catch (_) {
-                    enterTheaterFullscreen();
-                    return;
                 }
+            } catch (err) {
+                console.warn('No se pudo restaurar la última lista:', err);
             }
-            enterTheaterFullscreen();
+            loadChannelsData(DEMO_PLAYLIST, 'Lista Demo Integrada', false, false, false);
         }
 
-        function enterTheaterFullscreen() {
-            const wrapper = document.getElementById('player-wrapper');
-            state.isTheaterFullscreen = true;
-            document.body.classList.add('theater-fullscreen-active');
-            wrapper.classList.add('theater-fullscreen');
-            syncFullscreenUI();
-            handlePlayerMouseActivity();
-        }
-
-        function exitTheaterFullscreen() {
-            const wrapper = document.getElementById('player-wrapper');
-            state.isTheaterFullscreen = false;
-            document.body.classList.remove('theater-fullscreen-active');
-            wrapper.classList.remove('theater-fullscreen', 'overlay-visible');
-            if (state.overlayHideTimer) clearTimeout(state.overlayHideTimer);
-            syncFullscreenUI();
-        }
-
-        function syncFullscreenUI() {
-            const wrapper = document.getElementById('player-wrapper');
-            const active = isNativeFullscreenActive() || state.isTheaterFullscreen;
-            const fsLabel = document.getElementById('overlayFullscreenLabel');
-            const fsTitle = document.getElementById('fullscreenChannelName');
-
-            if (!active && state.isTheaterFullscreen) {
-                state.isTheaterFullscreen = false;
-                document.body.classList.remove('theater-fullscreen-active');
-                wrapper.classList.remove('theater-fullscreen');
-            }
-
-            if (fsLabel) fsLabel.textContent = active ? 'Salir' : 'Pantalla Completa';
-            if (fsTitle) {
-                fsTitle.textContent = state.currentChannel ? state.currentChannel.name : '';
-                fsTitle.classList.toggle('hidden', !active || !state.currentChannel);
-            }
-
-            if (active) {
-                handlePlayerMouseActivity();
-            } else {
-                wrapper.classList.remove('overlay-visible');
-            }
-            lucide.createIcons();
-        }
-
-        function handlePlayerMouseActivity() {
-            const wrapper = document.getElementById('player-wrapper');
-            if (!wrapper) return;
-            wrapper.classList.add('overlay-visible');
-            if (state.overlayHideTimer) clearTimeout(state.overlayHideTimer);
-            state.overlayHideTimer = setTimeout(() => {
-                wrapper.classList.remove('overlay-visible');
-            }, 3000);
-        }
-
-        function toggleMute() {
-            const video = document.getElementById('videoPlayer');
-            if (!video) return;
-            video.muted = !video.muted;
-            updateMuteIcon();
-        }
-
-        function updateMuteIcon() {
-            const video = document.getElementById('videoPlayer');
-            const btn = document.getElementById('overlayMuteBtn');
-            if (!video || !btn) return;
-            btn.innerHTML = video.muted
-                ? `<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>`
-                : `<i data-lucide="volume-2" class="w-4 h-4"></i>`;
-            lucide.createIcons();
-        }
-
-        async function togglePictureInPicture() {
-            const video = document.getElementById('videoPlayer');
-            if (!video) return;
+        // Guarda automáticamente la lista activa para la próxima vez que se abra la app
+        function persistActivePlaylist() {
             try {
-                if (document.pictureInPictureElement) {
-                    await document.exitPictureInPicture();
-                } else if (document.pictureInPictureEnabled && video.readyState >= 1) {
-                    await video.requestPictureInPicture();
+                if (Array.isArray(state.channels) && state.channels.length > 0) {
+                    localStorage.setItem('iptv_active_playlist', JSON.stringify(state.channels.slice(0, 2000)));
+                    localStorage.setItem('iptv_active_playlist_name', state.playlistName || 'Lista IPTV');
                 } else {
-                    showToast('Imagen en imagen no disponible en este momento', 'info');
+                    localStorage.removeItem('iptv_active_playlist');
+                    localStorage.removeItem('iptv_active_playlist_name');
                 }
-            } catch (_) {
-                showToast('No se pudo activar el modo PiP', 'warning');
+            } catch (err) {
+                console.warn('Límite de almacenamiento local alcanzado al guardar la lista:', err);
             }
         }
 
@@ -1611,6 +1306,9 @@
                 savePlaylistRecord(state.playlistName, state.channels.length, state.channels.slice(0, 300));
             }
 
+            // Persistir automáticamente la lista activa en localStorage
+            persistActivePlaylist();
+
             populateFilterDropdowns();
             resetAllFilters();
             updateHeaderStats();
@@ -1627,6 +1325,10 @@
             state.currentChannel = null;
             state.currentChannelIndex = -1;
             state.playlistName = 'Sin lista cargada';
+
+            // Limpiar también la lista guardada de la última sesión (mantiene favoritos)
+            localStorage.removeItem('iptv_active_playlist');
+            localStorage.removeItem('iptv_active_playlist_name');
 
             document.getElementById('currentPlaylistName').textContent = state.playlistName;
             document.getElementById('playerIdleOverlay').classList.remove('hidden');
@@ -1673,6 +1375,7 @@
                 document.getElementById('streamUrlBar').classList.add('hidden');
             }
 
+            persistActivePlaylist();
             populateFilterDropdowns();
             applyFilters();
             updateHeaderStats();
@@ -2591,6 +2294,7 @@
             state.channels = state.channels.filter(c => !offSet.has(c.url)).map((ch, idx) => ({ ...ch, _origIdx: idx }));
             const removedCount = before - state.channels.length;
 
+            persistActivePlaylist();
             populateFilterDropdowns();
             applyFilters();
             updateHeaderStats();
@@ -3191,6 +2895,271 @@
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // =========================================================================
+        // TEMA (Claro / Oscuro / Sistema), EVENTOS, PANTALLA COMPLETA Y PWA
+        // =========================================================================
+        function initTheme() {
+            setTheme(state.theme || 'system', false);
+            if (window.matchMedia) {
+                const mq = window.matchMedia('(prefers-color-scheme: dark)');
+                const onChange = () => {
+                    if (state.theme === 'system') applyThemeClass('system');
+                };
+                if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
+            }
+        }
+
+        function setTheme(theme, notify = true) {
+            state.theme = theme;
+            localStorage.setItem('iptv_theme', theme);
+            applyThemeClass(theme);
+            ['light', 'dark', 'system'].forEach(t => {
+                const btn = document.getElementById(`theme-btn-${t}`);
+                if (!btn) return;
+                btn.className = t === theme
+                    ? 'p-1.5 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition'
+                    : 'p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition';
+            });
+            if (notify) {
+                const labels = { light: 'Modo Claro', dark: 'Modo Oscuro', system: 'Seguir Sistema' };
+                showToast(`Tema: ${labels[theme] || theme}`, 'info');
+            }
+        }
+
+        function applyThemeClass(theme) {
+            const root = document.documentElement;
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (theme === 'dark' || (theme === 'system' && prefersDark)) {
+                root.classList.add('dark');
+            } else {
+                root.classList.remove('dark');
+            }
+        }
+
+        function initPwaSupport() {
+            try {
+                const manifest = {
+                    name: 'IPTV Stream Hub v2.1',
+                    short_name: 'IPTV Hub',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#0f172a',
+                    theme_color: '#4f46e5',
+                    icons: [{
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234f46e5'/%3E%3Cpolygon points='224,220 224,308 304,264' fill='white'/%3E%3C/svg%3E",
+                        sizes: '512x512',
+                        type: 'image/svg+xml'
+                    }]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                const link = document.getElementById('pwaManifestLink');
+                if (link) link.href = URL.createObjectURL(blob);
+            } catch (_) {}
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                state.deferredInstallPrompt = e;
+            });
+        }
+
+        function openInstallHelpModal() {
+            const inIframe = window.self !== window.top;
+            document.getElementById('iframeSandboxNotice')?.classList.toggle('hidden', !inIframe);
+            document.getElementById('nativePwaInstallBox')?.classList.toggle('hidden', !state.deferredInstallPrompt);
+            document.getElementById('installHelpModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeInstallHelpModal() {
+            document.getElementById('installHelpModal').classList.add('hidden');
+        }
+
+        function triggerNativePwaInstall() {
+            if (!state.deferredInstallPrompt) return;
+            state.deferredInstallPrompt.prompt();
+            state.deferredInstallPrompt.userChoice.finally(() => {
+                state.deferredInstallPrompt = null;
+                document.getElementById('nativePwaInstallBox')?.classList.add('hidden');
+            });
+        }
+
+        function downloadStandaloneApp() {
+            const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            triggerDownload(html, 'iptv-stream-hub.html', 'text/html;charset=utf-8');
+            showToast('Archivo iptv-stream-hub.html descargado', 'success');
+        }
+
+        function isNativeFullscreenActive() {
+            return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+        }
+
+        function toggleFullscreen() {
+            const wrapper = document.getElementById('player-wrapper');
+            const video = document.getElementById('videoPlayer');
+            if (!wrapper) return;
+
+            if (isNativeFullscreenActive()) {
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                return;
+            }
+
+            if (state.isTheaterFullscreen) {
+                state.isTheaterFullscreen = false;
+                wrapper.classList.remove('theater-fullscreen', 'overlay-visible');
+                document.body.classList.remove('theater-fullscreen-active');
+                updateFullscreenUIState(false);
+                return;
+            }
+
+            const reqFs = wrapper.requestFullscreen || wrapper.webkitRequestFullscreen || wrapper.msRequestFullscreen;
+            if (reqFs) {
+                Promise.resolve(reqFs.call(wrapper)).then(() => {
+                    updateFullscreenUIState(true);
+                }).catch(() => {
+                    enterTheaterFullscreen(wrapper);
+                });
+            } else if (video && typeof video.webkitEnterFullscreen === 'function') {
+                try {
+                    video.webkitEnterFullscreen();
+                } catch (_) {
+                    enterTheaterFullscreen(wrapper);
+                }
+            } else {
+                enterTheaterFullscreen(wrapper);
+            }
+        }
+
+        function enterTheaterFullscreen(wrapper) {
+            state.isTheaterFullscreen = true;
+            wrapper.classList.add('theater-fullscreen', 'overlay-visible');
+            document.body.classList.add('theater-fullscreen-active');
+            updateFullscreenUIState(true);
+        }
+
+        function updateFullscreenUIState(isActive) {
+            const fsTitle = document.getElementById('fullscreenChannelName');
+            const label = document.getElementById('overlayFullscreenLabel');
+            if (fsTitle) {
+                fsTitle.classList.toggle('hidden', !isActive || !state.currentChannel);
+                if (state.currentChannel) fsTitle.textContent = state.currentChannel.name;
+            }
+            if (label) label.textContent = isActive ? 'Salir' : 'Pantalla Completa';
+            lucide.createIcons();
+        }
+
+        function toggleMute() {
+            const video = document.getElementById('videoPlayer');
+            if (!video) return;
+            video.muted = !video.muted;
+            updateMuteIcon();
+        }
+
+        function updateMuteIcon() {
+            const video = document.getElementById('videoPlayer');
+            const btn = document.getElementById('overlayMuteBtn');
+            if (!video || !btn) return;
+            const iconName = (video.muted || video.volume === 0) ? 'volume-x' : 'volume-2';
+            btn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
+            lucide.createIcons();
+        }
+
+        async function togglePictureInPicture() {
+            const video = document.getElementById('videoPlayer');
+            if (!video || !document.pictureInPictureEnabled) {
+                showToast('Picture-in-Picture no soportado en este navegador', 'warning');
+                return;
+            }
+            try {
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                } else {
+                    await video.requestPictureInPicture();
+                }
+            } catch (_) {
+                showToast('No se pudo activar el mini reproductor (PiP)', 'warning');
+            }
+        }
+
+        function bindEvents() {
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    state.searchQuery = e.target.value.trim();
+                    document.getElementById('clearSearchBtn')?.classList.toggle('hidden', !state.searchQuery);
+                    applyFilters();
+                });
+            }
+
+            const video = document.getElementById('videoPlayer');
+            const wrapper = document.getElementById('player-wrapper');
+            if (video) {
+                video.addEventListener('playing', () => {
+                    clearPlaybackWatchdog();
+                    hidePlayerOverlays();
+                    const liveBadge = document.getElementById('liveIndicatorBadge');
+                    if (liveBadge) {
+                        liveBadge.classList.remove('hidden');
+                        liveBadge.classList.add('flex');
+                    }
+                    if (state.currentChannel?.url) markChannelAsWorking(state.currentChannel.url);
+                });
+                video.addEventListener('volumechange', updateMuteIcon);
+                video.addEventListener('dblclick', toggleFullscreen);
+            }
+
+            if (wrapper) {
+                const showOverlay = () => {
+                    wrapper.classList.add('overlay-visible');
+                    clearTimeout(state.overlayHideTimer);
+                    state.overlayHideTimer = setTimeout(() => {
+                        wrapper.classList.remove('overlay-visible');
+                    }, 3000);
+                };
+                wrapper.addEventListener('mousemove', showOverlay);
+                wrapper.addEventListener('touchstart', (e) => {
+                    showOverlay();
+                    state.touchStartX = e.changedTouches[0].screenX;
+                    state.touchStartY = e.changedTouches[0].screenY;
+                }, { passive: true });
+                wrapper.addEventListener('touchend', (e) => {
+                    const dx = e.changedTouches[0].screenX - state.touchStartX;
+                    const dy = e.changedTouches[0].screenY - state.touchStartY;
+                    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                        if (dx < 0) playNextChannel();
+                        else playPreviousChannel();
+                    }
+                }, { passive: true });
+            }
+
+            const onFsChange = () => {
+                const active = isNativeFullscreenActive();
+                updateFullscreenUIState(active);
+                if (!active && !state.isTheaterFullscreen) {
+                    document.body.classList.remove('theater-fullscreen-active');
+                }
+            };
+            document.addEventListener('fullscreenchange', onFsChange);
+            document.addEventListener('webkitfullscreenchange', onFsChange);
+
+            document.addEventListener('keydown', (e) => {
+                const tag = (e.target?.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+                if (e.key === 'f' || e.key === 'F') {
+                    e.preventDefault();
+                    toggleFullscreen();
+                } else if (e.key === 'm' || e.key === 'M') {
+                    toggleMute();
+                } else if (e.key === 'Escape' && state.isTheaterFullscreen) {
+                    toggleFullscreen();
+                } else if (e.key === ' ' && video && state.currentChannel) {
+                    e.preventDefault();
+                    if (video.paused) video.play().catch(() => {});
+                    else video.pause();
+                }
+            });
         }
 
         // =========================================================================
