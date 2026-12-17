@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>IPTV Stream Hub v2.1 - Dashboard Reproductor</title>
+    <title>IPTV Stream Hub v2.2 - Dashboard Reproductor</title>
 
     <!-- Metadatos PWA para instalación en Escritorio, Android e iOS -->
     <meta name="application-name" content="IPTV Stream Hub">
@@ -151,7 +151,7 @@
                         <div class="min-w-0">
                             <h1 class="text-sm sm:text-base lg:text-lg font-bold tracking-tight leading-none flex items-center gap-1.5 min-w-0">
                                 <span class="truncate">IPTV Stream Hub</span>
-                                <span class="text-[10px] uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold shrink-0">v2.1</span>
+                                <span class="text-[10px] uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold shrink-0">v2.2</span>
                                 <span class="hidden sm:inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 font-semibold shrink-0">HLS</span>
                             </h1>
                             <div class="flex items-center gap-1 mt-0.5 min-w-0">
@@ -653,6 +653,9 @@
                     <button onclick="loadPlaylistFromUrl()" id="loadUrlBtn" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition shadow-sm">
                         <i data-lucide="download-cloud" class="w-4 h-4"></i> Cargar Lista desde URL
                     </button>
+                    <button type="button" onclick="loadPlaylistFromUrl(true)" class="w-full py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200/80 dark:border-slate-700 transition">
+                        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i> Saltar verificación e importar toda la lista
+                    </button>
                 </div>
 
                 <!-- Tab Archivo Local -->
@@ -663,6 +666,9 @@
                         <span class="text-xs text-slate-400 mt-1">Procesamiento local inmediato en tu navegador</span>
                         <input type="file" id="m3uFileInput" accept=".m3u,.m3u8,text/plain" onchange="handleFileUpload(event)" class="hidden">
                     </label>
+                    <button type="button" onclick="triggerFileUploadWithoutVerify()" class="w-full py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200/80 dark:border-slate-700 transition">
+                        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i> Saltar verificación e importar archivo completo
+                    </button>
                 </div>
 
                 <!-- Tab Texto M3U -->
@@ -671,6 +677,9 @@
                     <textarea id="rawM3uTextarea" rows="6" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;&quot; group-title=&quot;Noticias&quot;,Canal Ejemplo&#10;https://ejemplo.com/stream.m3u8" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
                     <button onclick="loadPlaylistFromRawText()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
                         Procesar y Cargar Lista
+                    </button>
+                    <button type="button" onclick="loadPlaylistFromRawText(true)" class="w-full py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200/80 dark:border-slate-700 transition">
+                        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i> Saltar verificación e importar todo el texto
                     </button>
                 </div>
 
@@ -816,6 +825,9 @@
                 </div>
 
                 <div class="flex items-center gap-2">
+                    <button onclick="skipVerificationAndUseAll()" class="px-3 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center gap-1 transition" title="Detener o saltar la verificación y usar todos los canales importados">
+                        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i> Saltar verificación
+                    </button>
                     <button onclick="filterOnlyOnlineFromChecker()" class="px-3 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition">
                         Ver solo activos
                     </button>
@@ -2340,6 +2352,16 @@
             setQuickTab('working');
         }
 
+        function skipVerificationAndUseAll() {
+            if (state.checkerRunning) {
+                stopBatchStreamCheck();
+            }
+            document.getElementById('streamCheckerModal').classList.add('hidden');
+            setQuickTab('all');
+            persistActivePlaylist();
+            showToast(`Verificación omitida. Se importaron los ${state.channels.length} canales completos.`, 'info');
+        }
+
         function exportOnlyOnlineChannels(format = 'm3u') {
             const workSet = new Set(state.workingUrls);
             const activeItems = state.channels.filter(c => workSet.has(c.url));
@@ -2390,38 +2412,31 @@
                 const matchText = !q ||
                     item.name.toLowerCase().includes(q) ||
                     item.description.toLowerCase().includes(q) ||
-                    item.badge.toLowerCase().includes(q);
+                    item.badge.toLowerCase().includes(q) ||
+                    item.source.toLowerCase().includes(q);
                 return matchGroup && matchText;
             });
 
             if (items.length === 0) {
-                grid.innerHTML = `<p class="col-span-full text-center text-sm text-slate-400 py-8">No hay listas que coincidan con tu búsqueda.</p>`;
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-400">No se encontraron listas con ese criterio.</div>`;
                 return;
             }
 
             grid.innerHTML = items.map(item => {
-                const cached = state.libraryCache[item.id];
-                const cacheBadge = cached
-                    ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold">${cached.channels.length} canales en caché</span>`
-                    : '';
-
+                const isCached = Boolean(state.libraryCache[item.id]);
                 return `
-                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex flex-col justify-between gap-3">
-                        <div>
-                            <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">${escapeHtml(item.badge)}</span>
-                                ${cacheBadge}
+                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col justify-between gap-3">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.name)}</h4>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0">${escapeHtml(item.badge)}</span>
                             </div>
-                            <h4 class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(item.name)}</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(item.description)}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHtml(item.description)}</p>
+                            <p class="text-[10px] font-mono text-slate-400">Fuente: ${escapeHtml(item.source)}${isCached ? ' • En caché' : ''}</p>
                         </div>
                         <div class="flex items-center gap-2 pt-1">
-                            <button onclick="installLibraryPlaylist('${item.id}', false)" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Cargar Lista
-                            </button>
-                            <button onclick="installLibraryPlaylist('${item.id}', true)" class="py-2 px-3 rounded-xl bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 text-xs font-semibold flex items-center justify-center gap-1 transition" title="Añadir sin duplicados a la lista actual">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Combinar
-                            </button>
+                            <button onclick="installLibraryPlaylist('${escapeJsString(item.id)}', false)" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Cargar</button>
+                            <button onclick="installLibraryPlaylist('${escapeJsString(item.id)}', true)" class="py-2 px-3 rounded-xl bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" title="Combinar con la lista actual">+ Combinar</button>
                         </div>
                     </div>
                 `;
@@ -2429,17 +2444,14 @@
             lucide.createIcons();
         }
 
-        async function installLibraryPlaylist(id, mergeMode) {
-            const item = IPTV_LIBRARY.find(i => i.id === id);
+        async function installLibraryPlaylist(id, mergeMode = false) {
+            const item = IPTV_LIBRARY.find(x => x.id === id);
             if (!item) return;
-
             const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? false;
-            const sixHours = 6 * 60 * 60 * 1000;
-            const cached = state.libraryCache[id];
 
-            if (cached && (Date.now() - cached.timestamp) < sixHours && Array.isArray(cached.channels) && cached.channels.length > 0) {
-                loadChannelsData(cached.channels, item.name, true, mergeMode, autoVerify);
+            if (state.libraryCache[id] && Array.isArray(state.libraryCache[id]) && state.libraryCache[id].length > 0) {
                 closeLibraryModal();
+                loadChannelsData(state.libraryCache[id], item.name, true, mergeMode, autoVerify);
                 return;
             }
 
@@ -2449,17 +2461,96 @@
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const text = await res.text();
                 const parsed = parseM3U(text);
-                if (parsed.length === 0) throw new Error('No se encontraron canales válidos en la lista.');
-
-                state.libraryCache[id] = { timestamp: Date.now(), channels: parsed.slice(0, 2500) };
+                if (parsed.length === 0) throw new Error('Lista sin canales válidos');
+                state.libraryCache[id] = parsed.slice(0, 600);
                 try {
                     localStorage.setItem('iptv_library_cache', JSON.stringify(state.libraryCache));
                 } catch (_) {}
-
-                loadChannelsData(parsed, item.name, true, mergeMode, autoVerify);
                 closeLibraryModal();
+                loadChannelsData(parsed, item.name, true, mergeMode, autoVerify);
             } catch (err) {
-                showToast(`Error al cargar ${item.name}: ${err.message}`, 'error');
+                showToast(`Error al cargar "${item.name}": ${err.message}`, 'error');
+            }
+        }
+
+        async function loadPlaylistFromUrl(skipVerify = false) {
+            const url = document.getElementById('playlistUrlInput').value.trim();
+            const customName = document.getElementById('playlistNameInput').value.trim();
+            const autoVerify = skipVerify ? false : (document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true);
+            if (!isValidStreamUrl(url)) {
+                showModalFeedback('Introduce una URL válida que comience por http:// o https://', true);
+                return;
+            }
+            const btn = document.getElementById('loadUrlBtn');
+            btn.disabled = true;
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`Error HTTP ${res.status}`);
+                const text = await res.text();
+                const parsed = parseM3U(text);
+                if (parsed.length === 0) throw new Error('No se detectaron canales en la respuesta.');
+                closePlaylistModal();
+                loadChannelsData(parsed, customName || inferNameFromUrl(url), true, false, autoVerify);
+                if (skipVerify) {
+                    showToast(`Lista importada completa sin verificar (${parsed.length} canales)`, 'success');
+                }
+            } catch (err) {
+                showModalFeedback(`No se pudo descargar la lista: ${err.message}`, true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function triggerFileUploadWithoutVerify() {
+            const input = document.getElementById('m3uFileInput');
+            if (!input) return;
+            input.dataset.skipVerifyOnce = 'true';
+            input.value = '';
+            input.click();
+        }
+
+        function handleFileUpload(event) {
+            const input = event.target;
+            const file = input?.files?.[0];
+            if (!file) return;
+            const skipOnce = input.dataset.skipVerifyOnce === 'true';
+            delete input.dataset.skipVerifyOnce;
+            const autoVerify = skipOnce ? false : (document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true);
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const parsed = parseM3U(String(e.target?.result || ''));
+                if (parsed.length === 0) {
+                    showModalFeedback('El archivo no contiene canales M3U válidos.', true);
+                    input.value = '';
+                    return;
+                }
+                closePlaylistModal();
+                loadChannelsData(parsed, file.name.replace(/\.(m3u8?|txt)$/i, ''), true, false, autoVerify);
+                if (!autoVerify) {
+                    showToast(`Archivo importado completo sin verificar (${parsed.length} canales)`, 'success');
+                }
+                input.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function loadPlaylistFromRawText(skipVerify = false) {
+            const raw = document.getElementById('rawM3uTextarea').value.trim();
+            const name = document.getElementById('rawPlaylistName').value.trim() || 'Lista Pegada';
+            const autoVerify = skipVerify ? false : (document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true);
+            if (!raw) {
+                showModalFeedback('Pega contenido en formato #EXTM3U primero.', true);
+                return;
+            }
+            const parsed = parseM3U(raw);
+            if (parsed.length === 0) {
+                showModalFeedback('No se encontraron enlaces válidos en el texto.', true);
+                return;
+            }
+            closePlaylistModal();
+            loadChannelsData(parsed, name, true, false, autoVerify);
+            if (skipVerify) {
+                showToast(`Texto importado completo sin verificar (${parsed.length} canales)`, 'success');
             }
         }
 
@@ -2763,65 +2854,6 @@
             box.classList.remove('hidden');
         }
 
-        async function loadPlaylistFromUrl() {
-            const url = document.getElementById('playlistUrlInput').value.trim();
-            const customName = document.getElementById('playlistNameInput').value.trim();
-            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true;
-            if (!isValidStreamUrl(url)) {
-                showModalFeedback('Introduce una URL válida que comience por http:// o https://', true);
-                return;
-            }
-            const btn = document.getElementById('loadUrlBtn');
-            btn.disabled = true;
-            try {
-                const res = await fetch(url);
-                if (!res.ok) throw new Error(`Error HTTP ${res.status}`);
-                const text = await res.text();
-                const parsed = parseM3U(text);
-                if (parsed.length === 0) throw new Error('No se detectaron canales en la respuesta.');
-                closePlaylistModal();
-                loadChannelsData(parsed, customName || inferNameFromUrl(url), true, false, autoVerify);
-            } catch (err) {
-                showModalFeedback(`No se pudo descargar la lista: ${err.message}`, true);
-            } finally {
-                btn.disabled = false;
-            }
-        }
-
-        function handleFileUpload(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const parsed = parseM3U(String(e.target?.result || ''));
-                if (parsed.length === 0) {
-                    showModalFeedback('El archivo no contiene canales M3U válidos.', true);
-                    return;
-                }
-                closePlaylistModal();
-                loadChannelsData(parsed, file.name.replace(/\.(m3u8?|txt)$/i, ''), true, false, autoVerify);
-            };
-            reader.readAsText(file);
-        }
-
-        function loadPlaylistFromRawText() {
-            const raw = document.getElementById('rawM3uTextarea').value.trim();
-            const name = document.getElementById('rawPlaylistName').value.trim() || 'Lista Pegada';
-            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? true;
-            if (!raw) {
-                showModalFeedback('Pega contenido en formato #EXTM3U primero.', true);
-                return;
-            }
-            const parsed = parseM3U(raw);
-            if (parsed.length === 0) {
-                showModalFeedback('No se encontraron enlaces válidos en el texto.', true);
-                return;
-            }
-            closePlaylistModal();
-            loadChannelsData(parsed, name, true, false, autoVerify);
-        }
-
         function savePlaylistRecord(name, totalCount, previewChannels) {
             const filtered = state.savedPlaylists.filter(p => p.name !== name);
             filtered.unshift({
@@ -3007,7 +3039,7 @@
                 const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Crect x='96' y='152' width='320' height='224' rx='32' fill='none' stroke='white' stroke-width='28'/%3E%3Cpath d='M184 96l72 56 72-56' fill='none' stroke='white' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='224,220 224,308 304,264' fill='white'/%3E%3C/svg%3E";
 
                 const manifest = {
-                    name: 'IPTV Stream Hub v2.1',
+                    name: 'IPTV Stream Hub v2.2',
                     short_name: 'IPTV Hub',
                     description: 'Dashboard reproductor de listas IPTV con HLS, verificador en línea y API de iptv-org',
                     start_url: isHttpOrigin ? window.location.href.split('#')[0] : './',
