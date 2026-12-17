@@ -1370,8 +1370,20 @@
                 state.currentChannel = null;
                 state.currentChannelIndex = -1;
                 document.getElementById('playerIdleOverlay').classList.remove('hidden');
+                document.getElementById('playerLoadingOverlay').classList.add('hidden');
+                document.getElementById('playerErrorOverlay').classList.add('hidden');
+                document.getElementById('tapToUnmuteBanner').classList.add('hidden');
+                document.getElementById('liveIndicatorBadge').classList.add('hidden');
+                document.getElementById('liveIndicatorBadge').classList.remove('flex');
+                document.getElementById('streamResolutionBadge').classList.add('hidden');
+                document.getElementById('qualitySelectorWrapper').classList.add('hidden');
                 document.getElementById('nowPlayingTitle').textContent = 'Ningún canal seleccionado';
                 document.getElementById('nowPlayingStatusPill').classList.add('hidden');
+                document.getElementById('nowPlayingCategory').innerHTML = `<i data-lucide="folder" class="w-3.5 h-3.5"></i> Sin categoría`;
+                document.getElementById('nowPlayingCountry').innerHTML = `<i data-lucide="globe" class="w-3.5 h-3.5"></i> Global`;
+                document.getElementById('nowPlayingLanguage').innerHTML = `<i data-lucide="languages" class="w-3.5 h-3.5"></i> Multi`;
+                document.getElementById('nowPlayingLogoContainer').innerHTML = `<i data-lucide="radio" class="w-6 h-6 text-slate-400"></i>`;
+                document.getElementById('nowPlayingFavBtn').disabled = true;
                 document.getElementById('streamUrlBar').classList.add('hidden');
             }
 
@@ -2074,7 +2086,11 @@
                 return;
             }
             document.getElementById('streamCheckerModal').classList.remove('hidden');
-            updateCheckerCountersUI(0, 0, state.channels.length);
+            const urlSet = new Set(state.channels.map(c => c.url));
+            const onlineInList = state.workingUrls.filter(u => urlSet.has(u)).length;
+            const offlineInList = state.offlineUrls.filter(u => urlSet.has(u)).length;
+            const pendingInList = Math.max(0, state.channels.length - onlineInList - offlineInList);
+            updateCheckerCountersUI(onlineInList, offlineInList, pendingInList, onlineInList + offlineInList, state.channels.length);
             lucide.createIcons();
             if (autoStart) {
                 startBatchStreamCheck();
@@ -2400,11 +2416,12 @@
             const item = IPTV_LIBRARY.find(i => i.id === id);
             if (!item) return;
 
+            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? false;
             const sixHours = 6 * 60 * 60 * 1000;
             const cached = state.libraryCache[id];
 
             if (cached && (Date.now() - cached.timestamp) < sixHours && Array.isArray(cached.channels) && cached.channels.length > 0) {
-                loadChannelsData(cached.channels, item.name, true, mergeMode, true);
+                loadChannelsData(cached.channels, item.name, true, mergeMode, autoVerify);
                 closeLibraryModal();
                 return;
             }
@@ -2422,7 +2439,7 @@
                     localStorage.setItem('iptv_library_cache', JSON.stringify(state.libraryCache));
                 } catch (_) {}
 
-                loadChannelsData(parsed, item.name, true, mergeMode, true);
+                loadChannelsData(parsed, item.name, true, mergeMode, autoVerify);
                 closeLibraryModal();
             } catch (err) {
                 showToast(`Error al cargar ${item.name}: ${err.message}`, 'error');
@@ -2645,10 +2662,11 @@
                 showToast('No hay canales generados para cargar', 'warning');
                 return;
             }
+            const autoVerify = document.getElementById('autoVerifyOnImportCheckbox')?.checked ?? false;
             const countryText = document.getElementById('apiCountrySelect').selectedOptions[0]?.text || 'API';
             const catText = document.getElementById('apiCategorySelect').selectedOptions[0]?.text || 'General';
             const label = `API iptv-org (${catText} · ${countryText})`;
-            loadChannelsData(list, label, true, mergeMode, true);
+            loadChannelsData(list, label, true, mergeMode, autoVerify);
             closeApiBuilderModal();
         }
 
@@ -2986,7 +3004,10 @@
         }
 
         function downloadStandaloneApp() {
-            const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const clone = document.documentElement.cloneNode(true);
+            const manifestLink = clone.querySelector('#pwaManifestLink');
+            if (manifestLink) manifestLink.setAttribute('href', '');
+            const html = '<!DOCTYPE html>\n' + clone.outerHTML;
             triggerDownload(html, 'iptv-stream-hub.html', 'text/html;charset=utf-8');
             showToast('Archivo iptv-stream-hub.html descargado', 'success');
         }
